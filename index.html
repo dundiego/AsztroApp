@@ -89,7 +89,6 @@
             text-align: center;
             vertical-align: middle; 
             border: 0.5px solid rgba(0,0,0,0.05);
-            /* Trükkös akadálymentesítés CSS szabályai: nem engedjük torzulni a méretet a rejtett szövegtől */
             font-size: 2px; 
             overflow: hidden;
             white-space: nowrap;
@@ -100,7 +99,6 @@
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
         .hidden { display: none !important; }
         
-        /* Landscape nézet kényszerítése táblázatnál */
         @media screen and (orientation: landscape) {
             section { max-width: 100%; }
         }
@@ -109,6 +107,7 @@
 <body>
 
 <div id="app">
+    <!-- Akadálymentesítési élő zóna a képernyőolvasóknak -->
     <div id="announcer" class="sr-only" aria-live="assertive"></div>
 
     <section id="loading-view">
@@ -177,15 +176,24 @@
 
     <section id="reg-view" class="hidden">
         <h2 id="reg-title">Adatlap</h2>
-        <div id="container-new-name"><input type="text" id="reg-name" placeholder="Név"></div>
+        
+        <div id="container-new-name">
+            <!-- Enter kezelése: ha az auth mezők rejtettek, azonnal a Nap-ra ugrik, egyébként az Email-re -->
+            <input type="text" id="reg-name" placeholder="Név" onkeydown="if(event.key==='Enter') { event.preventDefault(); if(!document.getElementById('reg-auth-fields').classList.contains('hidden')) { document.getElementById('reg-email').focus(); } else { document.getElementById('reg-nap').focus(); } }">
+        </div>
+        
         <div id="container-edit-name" class="hidden">
             <select id="reg-name-select" onchange="loadPlanetDataToReg()"></select>
         </div>
+        
         <div id="reg-auth-fields" class="hidden">
-            <input type="email" id="reg-email" placeholder="E-mail">
+            <!-- Enter leütése után billentyűzet bezárás (blur) és ugrás a Nap legördülőre -->
+            <input type="email" id="reg-email" placeholder="E-mail" onkeydown="if(event.key==='Enter') { event.preventDefault(); this.blur(); document.getElementById('reg-nap').focus(); }">
             <input type="password" id="reg-pass" placeholder="Jelszó">
         </div>
+        
         <div id="reg-planets"></div>
+        
         <button class="btn-main" onclick="submitRegistration()">Mentés</button>
         <button class="btn-vissza" onclick="showView('main-view')">Mégsem</button>
     </section>
@@ -204,7 +212,7 @@
 </nav>
 
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzvTB4-BWKvRUuunSeH8LYkuhYPn9OLWdxrMqHsbXuUvdeePNdyqwxugsSzOCxNER8YxQ/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyu2_F7KhhZpQCrPO-OmLN0HFxiDewwL2h4KFt2bw6GK1Q_n8wYYGnJHyNjs3X2ymEYkg/exec";
 const PLANETS_CONFIG = [{id:"nap", label:"Nap"}, {id:"asc", label:"ASC"}, {id:"hold", label:"Hold"}, {id:"merkur", label:"Merkúr"}, {id:"venusz", label:"Vénusz"}, {id:"mars", label:"Mars"}];
 const ZODIACS = ["Kos", "Bika", "Ikrek", "Rák", "Oroszlán", "Szűz", "Mérleg", "Skorpió", "Nyilas", "Bak", "Vízöntő", "Halak"];
 
@@ -246,7 +254,6 @@ function applyDateLimits(min, max) {
     }
 }
 
-
 function renderMonthlyTable(data) {
     const container = document.getElementById('monthly-table-container');
     const [y, m] = document.getElementById('monthly-date-picker').value.split('-');
@@ -259,11 +266,7 @@ function renderMonthlyTable(data) {
     Object.keys(data).sort().forEach(date => {
         html += `<tr><td class="sticky-col">${parseInt(date.split('-')[2])}.</td>`;
         data[date].forEach(colorId => {
-            // Ha a kapott id 0 vagy nincs benne a mapben, akkor fehér/üres mezőt adunk
             const c = COLOR_MAP[colorId] || {name:"fehér", rgb:"#ffffff"};
-            
-            // JAVÍTÁS: A háttérszín ÉS a betűszín azonos, a cella belsejébe pedig a szám helyett a szín neve kerül!
-            // Így a VO felolvassa, de vizuálisan nem látszik szövegként.
             html += `<td class="color-cell" style="background:${c.rgb}; color:${c.rgb};" aria-label="${c.name}">${c.name}</td>`;
         });
         html += `</tr>`;
@@ -277,12 +280,11 @@ function exitMonthlyView() {
     showView('main-view');
     switchTab('havi');
 }
-// Aktuális nézet lekérdezése (új 6-os adatstruktúrával és VO betöltés kezeléssel)
+
 async function runQuery() {
     const userId = document.getElementById('user-select').value;
     const date = document.getElementById('date-select').value;
     
-    // Vizuális és hangalapú betöltés indítása
     showView('loading-view');
     announce("Betöltés folyamatban...");
 
@@ -297,7 +299,6 @@ async function runQuery() {
             const tbody = document.getElementById('results-body');
             tbody.innerHTML = "";
             
-            // Itt i += 6, mert pontosan 6 elemet kapunk vissza bolygónként!
             for(let i = 0; i < res.resultMatrix.length; i += 6) {
                 const pIndex = i / 6;
                 if(pIndex >= PLANETS_CONFIG.length) break;
@@ -308,31 +309,22 @@ async function runQuery() {
                 const currSign      = res.resultMatrix[i+2];
                 const nextDate      = res.resultMatrix[i+3];
                 const nextColorCode = res.resultMatrix[i+4];
-                // const nextSign   = res.resultMatrix[i+5]; // A 6. érték is megjön, de a felületen nem kérjük le.
 
-                // Hiányzó adatok (kötőjelek) kezelése
                 const isMissing = currDateCode === "-";
-
-                // Színek kiolvasása a COLOR_MAP-ből, ha hiányzik, visszaadunk egy üres állványt
                 const getC = (code) => COLOR_MAP[code] || { name: "nincs adat", rgb: "transparent" };
                 const currColor = getC(currColorCode);
                 const nextColor = getC(nextColorCode);
 
-                // A havi nézetnél jól bevált akadálymentesített color-cell használata az aktuális nézetben is
                 let row = `<tr>
                     <td>${planet.label} <span class="planet-sign">(${isMissing ? "-" : currSign})</span></td>
-                    
                     <td class="color-cell" style="background:${isMissing ? 'transparent' : currColor.rgb}; color:${isMissing ? '#202124' : currColor.rgb};" aria-label="Aktuális hatás színe: ${isMissing ? 'nincs adat' : currColor.name}">${isMissing ? "-" : currColor.name}</td>
-                    
                     <td class="color-cell" style="background:${isMissing ? 'transparent' : nextColor.rgb}; color:${isMissing ? '#202124' : nextColor.rgb};" aria-label="Következő hatás színe: ${isMissing ? 'nincs adat' : nextColor.name}">${isMissing ? "-" : nextColor.name}</td>
-                    
                     <td>${isMissing ? "-" : nextDate}</td>
                 </tr>`;
                 
                 tbody.innerHTML += row;
             }
             
-            // Nézet váltása és "Betöltés kész" esemény bemondása!
             showView('main-view');
             document.getElementById('query-results').classList.remove('hidden');
             announce("Betöltés kész! Az aktuális hatások táblázata megjelenítve.");
@@ -344,16 +336,14 @@ async function runQuery() {
     }
 }
 
-// Havi nézet lekérdezése (VO állapotok szinkronizálása) v53
 async function startMonthlyAnalysis() {
     const dateVal = document.getElementById('monthly-date-picker').value;
     if(!dateVal) return alert("Válassz hónapot!");
 
-    // Itt csak bemondjuk, a showView('loading-view') kirakja a vizuális töltőt
     showView('loading-view');
     announce("Havi adatok betöltése folyamatban. A táblázat fekvő nézetben fog megjelenni.");
     
-    try { if(screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch(e){}
+    try { if(screen.orientation && screen.orientation.unlock) await screen.orientation.lock('landscape'); } catch(e){}
 
     try {
         const resp = await fetch(SCRIPT_URL, {
@@ -365,7 +355,6 @@ async function startMonthlyAnalysis() {
         if(res.status === "SUCCESS") {
             renderMonthlyTable(res.data);
             showView('monthly-table-view');
-            // Amikor ténylegesen kirajzolta:
             announce("Betöltés kész! A havi táblázat megnyílt.");
         } else {
             alert(res.message || "Nincs adat erre a hónapra.");
@@ -379,6 +368,7 @@ async function startMonthlyAnalysis() {
         announce("Hiba történt a betöltés során.");
     }
 }
+
 async function handleAuth() {
     const email = document.getElementById('login-email').value;
     const pass = document.getElementById('login-password').value;
@@ -400,6 +390,7 @@ async function handleAuth() {
             
             updateHomeUI();
             showView('main-view');
+            announce("Sikeres bejelentkezés.");
         } else { alert("Hiba! Hibás adatok."); showView('login-view'); }
     } catch(e) { showView('login-view'); }
 }
@@ -423,7 +414,7 @@ function generateRegFields() {
     cont.innerHTML = "";
     PLANETS_CONFIG.forEach(p => {
         const wrap = document.createElement('div');
-        wrap.innerHTML = `<label style="font-size:0.8em; margin-left:8%;">${p.label}</label>`;
+        wrap.innerHTML = `<label for="reg-${p.id}" style="font-size:0.8em; margin-left:8%;">${p.label}</label>`;
         const s = document.createElement('select');
         s.id = "reg-" + p.id;
         ZODIACS.forEach(z => { const o = document.createElement('option'); o.value=z; o.text=z; s.appendChild(o); });
@@ -432,7 +423,195 @@ function generateRegFields() {
     });
 }
 
-function logout() { localStorage.removeItem('asztro_parentID'); location.reload(); }
+/* --- PROFILKEZELÉSI NÉZET FRISSÍTÉSEK (SZINKRONIZÁLVA A BACKEND AKCIÓKKAL) --- */
+
+function startFreshRegistration() {
+    appData.currentEditID = null;
+    document.getElementById('reg-title').innerText = "Új szülő regisztráció";
+    document.getElementById('container-new-name').classList.remove('hidden');
+    document.getElementById('container-edit-name').classList.add('hidden');
+    document.getElementById('reg-auth-fields').classList.remove('hidden');
+    
+    document.getElementById('reg-name').value = "";
+    document.getElementById('reg-email').value = "";
+    document.getElementById('reg-pass').value = "";
+    PLANETS_CONFIG.forEach(p => document.getElementById("reg-" + p.id).value = ZODIACS[0]);
+    
+    showView('reg-view');
+    announce("Új szülő regisztrációs adatlap megnyitva.");
+}
+
+function prepareNewChild() {
+    appData.currentEditID = null;
+    document.getElementById('reg-title').innerText = "Új személy hozzáadása";
+    document.getElementById('container-new-name').classList.remove('hidden');
+    document.getElementById('container-edit-name').classList.add('hidden');
+    document.getElementById('reg-auth-fields').classList.add('hidden');
+    
+    document.getElementById('reg-name').value = "";
+    PLANETS_CONFIG.forEach(p => document.getElementById("reg-" + p.id).value = ZODIACS[0]);
+    
+    showView('reg-view');
+    announce("Új személy hozzáadása adatlap megnyitva.");
+}
+
+function editCurrentProfile() {
+    document.getElementById('reg-title').innerText = "Profil módosítása";
+    document.getElementById('container-new-name').classList.add('hidden');
+    document.getElementById('container-edit-name').classList.remove('hidden');
+    document.getElementById('reg-auth-fields').classList.add('hidden');
+    
+    const sel = document.getElementById('reg-name-select');
+    sel.innerHTML = "";
+    for(let id in appData.users) {
+        let opt = document.createElement('option');
+        opt.value = id; opt.text = appData.users[id];
+        sel.appendChild(opt);
+    }
+    
+    const currentActive = document.getElementById('user-select').value;
+    if(currentActive) sel.value = currentActive;
+    
+    appData.currentEditID = sel.value;
+    loadPlanetDataToReg();
+    
+    showView('reg-view');
+    announce("Profil módosítása adatlap megnyitva.");
+}
+
+function loadPlanetDataToReg() {
+    const userId = document.getElementById('reg-name-select').value;
+    appData.currentEditID = userId;
+    const uData = appData.usersData[userId];
+    if(uData) {
+        PLANETS_CONFIG.forEach(p => {
+            if(uData[p.id]) document.getElementById("reg-" + p.id).value = uData[p.id];
+        });
+        announce(`${appData.users[userId]} mentett bolygó adatai betöltve az adatlapra.`);
+    }
+}
+
+async function deleteProfile() {
+    const userId = document.getElementById('user-select').value;
+    if(!userId) return alert("Nincs kiválasztott profil!");
+    const name = appData.users[userId];
+    
+    if(!confirm(`Biztosan törölni szeretnéd a következő profilt: ${name}?`)) return;
+    
+    showView('loading-view');
+    announce("Profil törlése folyamatban...");
+    
+    try {
+        const resp = await fetch(SCRIPT_URL, {
+            method: 'POST', mode: 'cors',
+            body: JSON.stringify({
+                action: 'delete', // A backend doPost 'delete' ágát hívja meg
+                userID: userId,
+                parentID: localStorage.getItem('asztro_parentID'),
+                deviceID: deviceID
+            })
+        });
+        const res = await resp.json();
+        if(res.status === "SUCCESS") {
+            delete appData.users[userId];
+            delete appData.usersData[userId];
+            updateHomeUI();
+            showView('main-view');
+            switchTab('profil');
+            announce("A profil sikeresen törölve lett a rendszerből.");
+        } else {
+            alert("Hiba a törlés során: " + (res.message || "Ismeretlen hiba"));
+            showView('main-view');
+        }
+    } catch(e) {
+        alert("Hálózati hiba a törlés során.");
+        showView('main-view');
+    }
+}
+
+async function submitRegistration() {
+    const isEdit = !!appData.currentEditID;
+    const isParentReg = !isEdit && !document.getElementById('reg-auth-fields').classList.contains('hidden');
+    
+    let name = "";
+    if(isEdit) {
+        const sel = document.getElementById('reg-name-select');
+        name = sel.options[sel.selectedIndex].text;
+    } else {
+        name = document.getElementById('reg-name').value.trim();
+    }
+    
+    if(!name && !isEdit) return alert("Kérlek add meg a nevet!");
+    
+    let email = document.getElementById('reg-email').value.trim();
+    let pass = document.getElementById('reg-pass').value;
+    
+    if(isParentReg && (!email || !pass)) return alert("Minden bejelentkezési mezőt tölts ki!");
+    
+    let planets = {};
+    PLANETS_CONFIG.forEach(p => {
+        planets[p.id] = document.getElementById("reg-" + p.id).value;
+    });
+    
+    showView('loading-view');
+    announce("Adatok mentése folyamatban...");
+    
+    // BACKEND ÖSSZEKÖTÉS FIXÁLÁSA:
+    // Akár új szülő regisztrál, akár meglévőhöz adunk hozzá gyermeket, a backend az 'register' akciót várja.
+    // Profil módosítás esetén pedig az 'update' akció fut le.
+    let action = isEdit ? "update" : "register";
+    
+    try {
+        const resp = await fetch(SCRIPT_URL, {
+            method: 'POST', mode: 'cors',
+            body: JSON.stringify({
+                action: action,
+                userID: appData.currentEditID,
+                parentID: localStorage.getItem('asztro_parentID'),
+                deviceID: deviceID,
+                name: name,
+                email: email,
+                password: pass,
+                planets: planets
+            })
+        });
+        const res = await resp.json();
+        if(res.status === "SUCCESS") {
+            if(isParentReg) {
+                localStorage.setItem('asztro_parentID', res.parentID);
+            }
+            appData.users = res.users;
+            appData.usersData = res.usersData;
+            
+            updateHomeUI();
+            showView('main-view');
+            switchTab('aktuális');
+            announce("Mentés sikeres! Az adatok frissítve lettek.");
+        } else {
+            alert("Mentési hiba: " + (res.message || "Ismeretlen hiba"));
+            showView('reg-view');
+        }
+    } catch(e) {
+        alert("Hálózati hiba a mentés során.");
+        showView('reg-view');
+    }
+}
+
+async function logout() { 
+    const pID = localStorage.getItem('asztro_parentID');
+    announce("Kijelentkezés...");
+    if(pID) {
+        try {
+            // A backend doPost 'logout' ágának meghívása
+            await fetch(SCRIPT_URL, {
+                method: 'POST', mode: 'cors',
+                body: JSON.stringify({ action: 'logout', parentID: pID, deviceID: deviceID })
+            });
+        } catch(e) { console.error("Szerveroldali kijelentkezési hiba:", e); }
+    }
+    localStorage.removeItem('asztro_parentID'); 
+    location.reload(); 
+}
 
 window.onload = async () => {
     generateRegFields();
