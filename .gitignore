@@ -1,0 +1,3 @@
+# Tesztadatok: a hatásnaptár adatai nem kerülhetnek nyilvános repóba
+test/*.json
+node_modules/
