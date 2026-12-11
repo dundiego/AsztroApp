@@ -1,25 +1,19 @@
 {
-  "name": "AsztroApp",
+  "id": "./",
+  "name": "AsztroApp – hatásnaptár",
   "short_name": "AsztroApp",
-  "start_url": "index.html",
+  "description": "Személyes asztrológiai hatásnaptár: aktuális, havi és éves nézet.",
+  "lang": "hu",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#000000",
+  "orientation": "any",
+  "background_color": "#F3F4FA",
+  "theme_color": "#1B1F4B",
   "icons": [
-    {
-      "src": "Asztroapp_ikon_180.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    },
-    {
-      "src": "asztroApp_ikon_192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "asztroApp_ikon_520.png",
-      "sizes": "520x520",
-      "type": "image/png"
-    }
+    { "src": "Asztroapp_ikon_180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "AsztroApp_ikon_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "AsztroApp_ikon_520.png", "sizes": "520x520", "type": "image/png", "purpose": "any" }
   ]
 }

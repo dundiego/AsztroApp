@@ -1,653 +1,203 @@
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AsztroApp v5.3</title>
-    <style>
-        :root { 
-            --primary-blue: #00008b; 
-            --white: #ffffff; 
-            --vissza-bg: #f1f3f4; 
-            --accent-yellow: #fce062;
-            --border-color: #bdc1c6;
-            --bg-gray: #f8f9fa;
-        }
-
-        body { 
-            font-family: -apple-system, system-ui, sans-serif; 
-            margin: 0; 
-            padding: 15px; 
-            color: #202124; 
-            background-color: var(--bg-gray);
-            padding-bottom: 80px; /* Hely a tab barnak */
-        }
-
-        section {
-            max-width: 800px;
-            margin: 0 auto;
-            background: var(--white);
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
-        }
-
-        /* --- Tab Bar Stílusok --- */
-        .tab-bar {
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            background-color: var(--white);
-            border-top: 1px solid var(--border-color);
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 65px;
-            z-index: 1000;
-            padding-bottom: env(safe-area-inset-bottom);
-        }
-
-        .tab-btn {
-            flex: 1;
-            border: none;
-            background: none;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            color: #5f6368;
-            cursor: pointer;
-            font-size: 11px;
-        }
-
-        .tab-btn.active { color: var(--primary-blue); font-weight: bold; }
-        .tab-icon { font-size: 20px; }
-
-        /* --- Gombok és Inputok --- */
-        .btn-main, .btn-vissza {
-            width: 85%; padding: 14px; border: none; border-radius: 8px;
-            display: block; margin: 15px auto; font-size: 16px; font-weight: 600; cursor: pointer;
-        }
-        .btn-main { background-color: var(--primary-blue); color: var(--white); }
-        .btn-vissza { background-color: var(--vissza-bg); color: #3c4043; border: 1px solid #dadce0; }
-        
-        select, input { 
-            width: 85%; padding: 12px; margin: 15px auto; display: block; 
-            border: 2px solid var(--border-color); border-radius: 8px; font-size: 16px;
-        }
-
-        /* --- Táblázatok --- */
-        table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
-        th { padding: 8px; text-align: left; font-size: 11px; color: #5f6368; text-transform: uppercase; white-space: nowrap; }
-        td { background: white; padding: 10px 8px; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
-
-        /* Havi táblázat specifikus */
-        #monthly-table-container { width: 100%; overflow-x: auto; margin-top: 10px; }
-        .color-cell {
-            width: 65px; height: 45px; 
-            text-align: center;
-            vertical-align: middle; 
-            border: 0.5px solid rgba(0,0,0,0.05);
-            font-size: 2px; 
-            overflow: hidden;
-            white-space: nowrap;
-        }
-        .sticky-col { position: sticky; left: 0; background: white !important; z-index: 2; border-right: 2px solid #eee; }
-
-        .planet-sign { font-size: 0.85em; color: #70757a; display: block; }
-        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
-        .hidden { display: none !important; }
-        
-        @media screen and (orientation: landscape) {
-            section { max-width: 100%; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Személyes asztrológiai hatásnaptár: napi, havi és éves nézet.">
+  <meta name="theme-color" content="#1B1F4B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AsztroApp">
+  <link rel="apple-touch-icon" href="Asztroapp_ikon_180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="AsztroApp_ikon_192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <title>AsztroApp</title>
 </head>
 <body>
+  <a class="skip-link" href="#main">Ugrás a tartalomra</a>
 
-<div id="app">
-    <!-- Akadálymentesítési élő zóna a képernyőolvasóknak -->
-    <div id="announcer" class="sr-only" aria-live="assertive"></div>
+  <!-- Képernyőolvasó-bejelentések (VoiceOver) -->
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="sr-alert" class="sr-only" role="alert" aria-atomic="true"></div>
 
-    <section id="loading-view">
-        <div style="text-align:center; padding: 40px 0;">
-            <div style="font-size: 80px;">✨</div>
-            <h1 id="loading-text">Adatok betöltése...</h1>
+  <header class="app-header" id="app-header" hidden>
+    <p class="app-name">AsztroApp</p>
+    <div class="person-picker">
+      <label for="person-select">Személy</label>
+      <select id="person-select"></select>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- Betöltés -->
+    <section id="view-loading" class="view" aria-labelledby="loading-title">
+      <h1 id="loading-title" tabindex="-1">Betöltés…</h1>
+      <p class="muted">Kapcsolódás a szerverhez.</p>
+    </section>
+
+    <!-- Bejelentkezés -->
+    <section id="view-login" class="view" aria-labelledby="login-title" hidden>
+      <h1 id="login-title" tabindex="-1">Bejelentkezés</h1>
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">E-mail cím</label>
+          <input id="login-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required>
         </div>
+        <div class="field">
+          <label for="login-password">Jelszó</label>
+          <input id="login-password" type="password" autocomplete="current-password" required>
+        </div>
+        <p id="login-error" class="form-error" hidden></p>
+        <button type="submit" class="btn btn-primary">Belépés</button>
+      </form>
+      <button type="button" id="btn-start-register" class="btn btn-secondary">Új fiók létrehozása</button>
     </section>
 
-    <section id="login-view" class="hidden">
-        <h2 style="text-align:center">Bejelentkezés</h2>
-        <input type="email" id="login-email" placeholder="E-mail cím" onkeydown="if(event.key==='Enter') document.getElementById('login-password').focus();">
-        <input type="password" id="login-password" placeholder="Jelszó" onkeydown="if(event.key==='Enter') handleAuth();">
-        <button class="btn-main" onclick="handleAuth()">Belépés</button>
-        <button class="btn-vissza" onclick="startFreshRegistration()">Új regisztráció</button>
-    </section>
+    <!-- Személy adatlap (regisztráció / új személy / szerkesztés) -->
+    <section id="view-person" class="view" aria-labelledby="person-title" hidden>
+      <h1 id="person-title" tabindex="-1">Adatlap</h1>
+      <p id="person-intro" class="muted"></p>
+      <form id="person-form" novalidate>
+        <div class="field">
+          <label for="p-name">Név</label>
+          <input id="p-name" type="text" autocomplete="name" maxlength="60" required>
+        </div>
 
-    <section id="main-view" class="hidden">
-        
-        <div id="pane-aktuális" class="tab-pane">
-            <h1 style="font-size: 1.1em; text-align: center;">Aktuális hatások</h1>
-            <select id="user-select" onchange="handleUserChange()"></select>
-            
-            <label for="date-select" class="sr-only">Válassz dátumot az elemzéshez</label>
-            <input type="date" id="date-select" onchange="handleDateChange()">
-            
-            <button class="btn-main" onclick="runQuery()">Elemzés indítása</button>
-            
-            <div id="query-results" class="hidden">
-                <table>
-                    <thead>
-                        <tr><th>Bolygó</th><th>Aktuális</th><th>Köv.</th><th>Dátum</th></tr>
-                    </thead>
-                    <tbody id="results-body"></tbody>
-                </table>
+        <fieldset id="p-account" class="field-group">
+          <legend>Fiók adatai</legend>
+          <div class="field">
+            <label for="p-email">E-mail cím</label>
+            <input id="p-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="p-password">Jelszó</label>
+            <input id="p-password" type="password" autocomplete="new-password" minlength="8" aria-describedby="p-password-hint">
+            <p id="p-password-hint" class="hint">Legalább 8 karakter.</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="field-group">
+          <legend>Születési adatok</legend>
+          <div class="field">
+            <label for="p-date">Születési dátum</label>
+            <input id="p-date" type="date" min="1900-01-01" required>
+          </div>
+          <div class="field">
+            <label for="p-time">Születési idő (óra és perc)</label>
+            <input id="p-time" type="time" required aria-describedby="p-time-hint">
+            <p id="p-time-hint" class="hint">A pontos idő az aszcendens és a házak miatt fontos.</p>
+          </div>
+          <div class="field">
+            <label for="p-place-query">Születési település</label>
+            <div class="inline-group">
+              <input id="p-place-query" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="p-place-hint">
+              <button type="button" id="btn-place-search" class="btn btn-secondary btn-inline">Keresés</button>
             </div>
-        </div>
+            <p id="p-place-hint" class="hint">Írd be a település nevét, majd koppints a Keresés gombra.</p>
+          </div>
+          <div class="field" id="p-place-pick" hidden>
+            <label for="p-place-select">Találatok</label>
+            <select id="p-place-select"></select>
+          </div>
+        </fieldset>
 
-        <div id="pane-havi" class="tab-pane hidden">
-            <h1 style="font-size: 1.1em; text-align: center;">Havi elemzés</h1>
-            <p style="text-align:center; font-size: 0.9em; color: #5f6368;">Válassz egy hónapot az összefoglaló táblázathoz.</p>
-            
-            <label for="monthly-date-picker" style="display:block; text-align:center; margin-bottom:5px;" class="sr-only">Keresendő év és hónap</label>
-            <input type="month" id="monthly-date-picker">
-            
-            <button class="btn-main" onclick="startMonthlyAnalysis()">Havi tábla generálása</button>
-        </div>
-
-        <div id="pane-profil" class="tab-pane hidden">
-            <h1 style="font-size: 1.1em; text-align: center;">Beállítások</h1>
-            <button class="btn-vissza" onclick="prepareNewChild()">➕ Új személy hozzáadása</button>
-            <button class="btn-vissza" onclick="editCurrentProfile()">✏️ Profil módosítása</button>
-            <button class="btn-vissza" style="color: #d93025;" onclick="deleteProfile()">🗑️ Profil törlése</button>
-            <hr style="margin: 20px auto; width: 85%; border: 0; border-top: 1px solid #eee;">
-            <button class="btn-main" style="background: #5f6368;" onclick="logout()">Kijelentkezés</button>
-        </div>
+        <p id="person-error" class="form-error" hidden></p>
+        <button type="submit" class="btn btn-primary" id="btn-person-save">Mentés</button>
+        <button type="button" class="btn btn-secondary" id="btn-person-cancel">Mégse</button>
+      </form>
     </section>
 
-    <section id="monthly-table-view" class="hidden" style="position: fixed; top:0; left:0; width:100%; height:100%; border-radius:0; z-index: 2000; overflow: auto;">
-        <div style="display: flex; align-items: center; padding: 10px; background: white; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 100;">
-            <button onclick="exitMonthlyView()" style="padding: 10px; background: #eee; border:none; border-radius: 5px;">⬅️ Vissza</button>
-            <h2 id="monthly-title" style="margin-left: 15px; font-size: 1em;"></h2>
+    <!-- Fő nézet: fülek -->
+    <section id="view-app" class="view" aria-label="Hatásnaptár" hidden>
+
+      <!-- 1. Aktuális hatás -->
+      <div id="panel-current" class="panel" role="tabpanel" aria-labelledby="tab-current" tabindex="-1">
+        <h1 id="current-title" tabindex="-1">Aktuális hatás</h1>
+        <form id="current-form" class="query-bar" novalidate>
+          <div class="field">
+            <label for="current-date">Dátum</label>
+            <input id="current-date" type="date" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Lekérdezés</button>
+        </form>
+        <div id="current-result" aria-live="off"></div>
+      </div>
+
+      <!-- 2. Havi hatás -->
+      <div id="panel-monthly" class="panel" role="tabpanel" aria-labelledby="tab-monthly" tabindex="-1" hidden>
+        <h1 id="monthly-title" tabindex="-1">Havi hatás</h1>
+        <form id="monthly-form" class="query-bar" novalidate>
+          <div class="field">
+            <label for="monthly-year">Év</label>
+            <select id="monthly-year"></select>
+          </div>
+          <div class="field">
+            <label for="monthly-month">Hónap</label>
+            <select id="monthly-month"></select>
+          </div>
+          <button type="submit" class="btn btn-primary">Megjelenítés</button>
+        </form>
+        <div id="monthly-result"></div>
+      </div>
+
+      <!-- 3. Éves naptár -->
+      <div id="panel-yearly" class="panel" role="tabpanel" aria-labelledby="tab-yearly" tabindex="-1" hidden>
+        <h1 id="yearly-title" tabindex="-1">Éves naptár</h1>
+        <form id="yearly-form" class="query-bar" novalidate>
+          <div class="field">
+            <label for="yearly-year">Év</label>
+            <select id="yearly-year"></select>
+          </div>
+          <button type="submit" class="btn btn-primary">Megjelenítés</button>
+        </form>
+        <fieldset class="segmented" id="yearly-mode">
+          <legend>Nézet</legend>
+          <input type="radio" name="ymode" id="ymode-list" value="list" checked>
+          <label for="ymode-list">Lista</label>
+          <input type="radio" name="ymode" id="ymode-table" value="table">
+          <label for="ymode-table">Táblázat</label>
+        </fieldset>
+        <div id="yearly-result"></div>
+      </div>
+
+      <!-- 4. Profil -->
+      <div id="panel-profile" class="panel" role="tabpanel" aria-labelledby="tab-profile" tabindex="-1" hidden>
+        <h1 id="profile-title" tabindex="-1">Profil</h1>
+        <div id="profile-summary"></div>
+        <div class="stack">
+          <button type="button" class="btn btn-secondary" id="btn-add-person">Új személy hozzáadása</button>
+          <button type="button" class="btn btn-secondary" id="btn-edit-person">Kiválasztott személy szerkesztése</button>
+          <button type="button" class="btn btn-danger" id="btn-delete-person">Kiválasztott személy törlése</button>
+          <button type="button" class="btn btn-secondary" id="btn-logout">Kijelentkezés</button>
         </div>
-        <div id="monthly-table-container"></div>
+      </div>
     </section>
+  </main>
 
-    <section id="reg-view" class="hidden">
-        <h2 id="reg-title">Adatlap</h2>
-        
-        <div id="container-new-name">
-            <!-- Enter kezelése: ha az auth mezők rejtettek, azonnal a Nap-ra ugrik, egyébként az Email-re -->
-            <input type="text" id="reg-name" placeholder="Név" onkeydown="if(event.key==='Enter') { event.preventDefault(); if(!document.getElementById('reg-auth-fields').classList.contains('hidden')) { document.getElementById('reg-email').focus(); } else { document.getElementById('reg-nap').focus(); } }">
-        </div>
-        
-        <div id="container-edit-name" class="hidden">
-            <select id="reg-name-select" onchange="loadPlanetDataToReg()"></select>
-        </div>
-        
-        <div id="reg-auth-fields" class="hidden">
-            <!-- Enter leütése után billentyűzet bezárás (blur) és ugrás a Nap legördülőre -->
-            <input type="email" id="reg-email" placeholder="E-mail" onkeydown="if(event.key==='Enter') { event.preventDefault(); this.blur(); document.getElementById('reg-nap').focus(); }">
-            <input type="password" id="reg-pass" placeholder="Jelszó">
-        </div>
-        
-        <div id="reg-planets"></div>
-        
-        <button class="btn-main" onclick="submitRegistration()">Mentés</button>
-        <button class="btn-vissza" onclick="showView('main-view')">Mégsem</button>
-    </section>
-</div>
+  <nav class="tab-bar" id="tab-bar" aria-label="Nézetek" hidden>
+    <div role="tablist" aria-label="Nézetek">
+      <button type="button" role="tab" id="tab-current" aria-controls="panel-current" aria-selected="true">
+        <span class="tab-glyph" aria-hidden="true">☉</span><span>Aktuális</span>
+      </button>
+      <button type="button" role="tab" id="tab-monthly" aria-controls="panel-monthly" aria-selected="false" tabindex="-1">
+        <span class="tab-glyph" aria-hidden="true">☾</span><span>Havi</span>
+      </button>
+      <button type="button" role="tab" id="tab-yearly" aria-controls="panel-yearly" aria-selected="false" tabindex="-1">
+        <span class="tab-glyph" aria-hidden="true">✶</span><span>Éves</span>
+      </button>
+      <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">
+        <span class="tab-glyph" aria-hidden="true">◎</span><span>Profil</span>
+      </button>
+    </div>
+  </nav>
 
-<nav id="app-tab-bar" class="tab-bar hidden">
-    <button id="btn-tab-aktuális" class="tab-btn active" onclick="switchTab('aktuális')">
-        <span class="tab-icon">📅</span><span>Aktuális</span>
-    </button>
-    <button id="btn-tab-havi" class="tab-btn" onclick="switchTab('havi')">
-        <span class="tab-icon">📊</span><span>Havi</span>
-    </button>
-    <button id="btn-tab-profil" class="tab-btn" onclick="switchTab('profil')">
-        <span class="tab-icon">👤</span><span>Profil</span>
-    </button>
-</nav>
-
-<script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyu2_F7KhhZpQCrPO-OmLN0HFxiDewwL2h4KFt2bw6GK1Q_n8wYYGnJHyNjs3X2ymEYkg/exec";
-const PLANETS_CONFIG = [{id:"nap", label:"Nap"}, {id:"asc", label:"ASC"}, {id:"hold", label:"Hold"}, {id:"merkur", label:"Merkúr"}, {id:"venusz", label:"Vénusz"}, {id:"mars", label:"Mars"}];
-const ZODIACS = ["Kos", "Bika", "Ikrek", "Rák", "Oroszlán", "Szűz", "Mérleg", "Skorpió", "Nyilas", "Bak", "Vízöntő", "Halak"];
-
-const COLOR_MAP = {
-    1: { name: "világoszöld", rgb: "rgb(156, 225, 89)" },
-    2: { name: "sötétzöld", rgb: "rgb(122, 174, 62)" },
-    3: { name: "sárga", rgb: "rgb(252, 224, 98)" },
-    4: { name: "barna", rgb: "rgb(84, 63, 21)" },
-    5: { name: "kék", rgb: "rgb(82, 170, 217)" },
-    6: { name: "piros", rgb: "rgb(255, 18, 31)" }
-};
-
-let appData = { users: {}, usersData: {}, currentEditID: null, minDate: "1900-01-01", maxDate: "2100-12-31" };
-let deviceID = localStorage.getItem('asztro_deviceID') || 'DEV-' + Math.random().toString(36).substr(2, 9).toUpperCase();
-localStorage.setItem('asztro_deviceID', deviceID);
-
-function announce(msg) { document.getElementById('announcer').innerText = msg; }
-
-function showView(id) {
-    document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
-    document.getElementById(id).classList.remove('hidden');
-    if(id === 'main-view') document.getElementById('app-tab-bar').classList.remove('hidden');
-    else if (id !== 'monthly-table-view') document.getElementById('app-tab-bar').classList.add('hidden');
-}
-
-function switchTab(target) {
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('pane-' + target).classList.remove('hidden');
-    document.getElementById('btn-tab-' + target).classList.add('active');
-    announce(target + " nézet.");
-}
-
-function applyDateLimits(min, max) {
-    const dSelect = document.getElementById('date-select');
-    if (dSelect && min && max) {
-        dSelect.min = min;
-        dSelect.max = max;
-    }
-}
-
-function renderMonthlyTable(data) {
-    const container = document.getElementById('monthly-table-container');
-    const [y, m] = document.getElementById('monthly-date-picker').value.split('-');
-    document.getElementById('monthly-title').innerText = `${y}. ${m}. havi hatások`;
-
-    let html = `<table><thead><tr><th class="sticky-col">Dátum</th>`;
-    ZODIACS.forEach(z => html += `<th>${z}</th>`);
-    html += `</tr></thead><tbody>`;
-
-    Object.keys(data).sort().forEach(date => {
-        html += `<tr><td class="sticky-col">${parseInt(date.split('-')[2])}.</td>`;
-        data[date].forEach(colorId => {
-            const c = COLOR_MAP[colorId] || {name:"fehér", rgb:"#ffffff"};
-            html += `<td class="color-cell" style="background:${c.rgb}; color:${c.rgb};" aria-label="${c.name}">${c.name}</td>`;
-        });
-        html += `</tr>`;
-    });
-    html += `</tbody></table>`;
-    container.innerHTML = html;
-}
-
-function exitMonthlyView() {
-    try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){}
-    showView('main-view');
-    switchTab('havi');
-}
-
-async function runQuery() {
-    const userId = document.getElementById('user-select').value;
-    const date = document.getElementById('date-select').value;
-    
-    showView('loading-view');
-    announce("Betöltés folyamatban...");
-
-    try {
-        const resp = await fetch(SCRIPT_URL, {
-            method: 'POST', mode: 'cors',
-            body: JSON.stringify({ action: 'query', userID: userId, lekerdezettDatum: date, parentID: localStorage.getItem('asztro_parentID'), deviceID: deviceID })
-        });
-        const res = await resp.json();
-        
-        if(res.status === "SUCCESS") {
-            const tbody = document.getElementById('results-body');
-            tbody.innerHTML = "";
-            
-            for(let i = 0; i < res.resultMatrix.length; i += 6) {
-                const pIndex = i / 6;
-                if(pIndex >= PLANETS_CONFIG.length) break;
-                const planet = PLANETS_CONFIG[pIndex];
-
-                const currDateCode  = res.resultMatrix[i];
-                const currColorCode = res.resultMatrix[i+1];
-                const currSign      = res.resultMatrix[i+2];
-                const nextDate      = res.resultMatrix[i+3];
-                const nextColorCode = res.resultMatrix[i+4];
-
-                const isMissing = currDateCode === "-";
-                const getC = (code) => COLOR_MAP[code] || { name: "nincs adat", rgb: "transparent" };
-                const currColor = getC(currColorCode);
-                const nextColor = getC(nextColorCode);
-
-                let row = `<tr>
-                    <td>${planet.label} <span class="planet-sign">(${isMissing ? "-" : currSign})</span></td>
-                    <td class="color-cell" style="background:${isMissing ? 'transparent' : currColor.rgb}; color:${isMissing ? '#202124' : currColor.rgb};" aria-label="Aktuális hatás színe: ${isMissing ? 'nincs adat' : currColor.name}">${isMissing ? "-" : currColor.name}</td>
-                    <td class="color-cell" style="background:${isMissing ? 'transparent' : nextColor.rgb}; color:${isMissing ? '#202124' : nextColor.rgb};" aria-label="Következő hatás színe: ${isMissing ? 'nincs adat' : nextColor.name}">${isMissing ? "-" : nextColor.name}</td>
-                    <td>${isMissing ? "-" : nextDate}</td>
-                </tr>`;
-                
-                tbody.innerHTML += row;
-            }
-            
-            showView('main-view');
-            document.getElementById('query-results').classList.remove('hidden');
-            announce("Betöltés kész! Az aktuális hatások táblázata megjelenítve.");
-        }
-    } catch(e) { 
-        alert("Hiba a lekérdezés során."); 
-        showView('main-view'); 
-        announce("Hiba történt a betöltés során.");
-    }
-}
-
-async function startMonthlyAnalysis() {
-    const dateVal = document.getElementById('monthly-date-picker').value;
-    if(!dateVal) return alert("Válassz hónapot!");
-
-    showView('loading-view');
-    announce("Havi adatok betöltése folyamatban. A táblázat fekvő nézetben fog megjelenni.");
-    
-    try { if(screen.orientation && screen.orientation.unlock) await screen.orientation.lock('landscape'); } catch(e){}
-
-    try {
-        const resp = await fetch(SCRIPT_URL, {
-            method: 'POST', mode: 'cors',
-            body: JSON.stringify({ action: 'queryMonthly', month: dateVal, deviceID: deviceID })
-        });
-        const res = await resp.json();
-        
-        if(res.status === "SUCCESS") {
-            renderMonthlyTable(res.data);
-            showView('monthly-table-view');
-            announce("Betöltés kész! A havi táblázat megnyílt.");
-        } else {
-            alert(res.message || "Nincs adat erre a hónapra.");
-            showView('main-view');
-            switchTab('havi');
-            announce("Nincs találat a megadott hónapra.");
-        }
-    } catch(e) { 
-        alert("Hiba a lekérdezés során."); 
-        showView('main-view'); 
-        announce("Hiba történt a betöltés során.");
-    }
-}
-
-async function handleAuth() {
-    const email = document.getElementById('login-email').value;
-    const pass = document.getElementById('login-password').value;
-    if(!email || !pass) return alert("Minden mezőt tölts ki!");
-    showView('loading-view');
-    try {
-        const resp = await fetch(SCRIPT_URL, {
-            method: 'POST', mode: 'cors',
-            body: JSON.stringify({ action: 'login', email: email, password: pass, deviceID: deviceID })
-        });
-        const res = await resp.json();
-        if(res.status === "SUCCESS") {
-            localStorage.setItem('asztro_parentID', res.parentID);
-            appData.users = res.users;
-            appData.usersData = res.usersData;
-            
-            if(res.minDate) appData.minDate = res.minDate;
-            if(res.maxDate) appData.maxDate = res.maxDate;
-            
-            updateHomeUI();
-            showView('main-view');
-            announce("Sikeres bejelentkezés.");
-        } else { alert("Hiba! Hibás adatok."); showView('login-view'); }
-    } catch(e) { showView('login-view'); }
-}
-
-function updateHomeUI() {
-    const sel = document.getElementById('user-select');
-    sel.innerHTML = "";
-    for(let id in appData.users) {
-        let opt = document.createElement('option');
-        opt.value = id; opt.text = appData.users[id];
-        sel.appendChild(opt);
-    }
-    
-    const dSelect = document.getElementById('date-select');
-    dSelect.valueAsDate = new Date();
-    applyDateLimits(appData.minDate, appData.maxDate);
-}
-
-function generateRegFields() {
-    const cont = document.getElementById('reg-planets');
-    cont.innerHTML = "";
-    PLANETS_CONFIG.forEach(p => {
-        const wrap = document.createElement('div');
-        wrap.innerHTML = `<label for="reg-${p.id}" style="font-size:0.8em; margin-left:8%;">${p.label}</label>`;
-        const s = document.createElement('select');
-        s.id = "reg-" + p.id;
-        ZODIACS.forEach(z => { const o = document.createElement('option'); o.value=z; o.text=z; s.appendChild(o); });
-        wrap.appendChild(s);
-        cont.appendChild(wrap);
-    });
-}
-
-/* --- PROFILKEZELÉSI NÉZET FRISSÍTÉSEK (SZINKRONIZÁLVA A BACKEND AKCIÓKKAL) --- */
-
-function startFreshRegistration() {
-    appData.currentEditID = null;
-    document.getElementById('reg-title').innerText = "Új szülő regisztráció";
-    document.getElementById('container-new-name').classList.remove('hidden');
-    document.getElementById('container-edit-name').classList.add('hidden');
-    document.getElementById('reg-auth-fields').classList.remove('hidden');
-    
-    document.getElementById('reg-name').value = "";
-    document.getElementById('reg-email').value = "";
-    document.getElementById('reg-pass').value = "";
-    PLANETS_CONFIG.forEach(p => document.getElementById("reg-" + p.id).value = ZODIACS[0]);
-    
-    showView('reg-view');
-    announce("Új szülő regisztrációs adatlap megnyitva.");
-}
-
-function prepareNewChild() {
-    appData.currentEditID = null;
-    document.getElementById('reg-title').innerText = "Új személy hozzáadása";
-    document.getElementById('container-new-name').classList.remove('hidden');
-    document.getElementById('container-edit-name').classList.add('hidden');
-    document.getElementById('reg-auth-fields').classList.add('hidden');
-    
-    document.getElementById('reg-name').value = "";
-    PLANETS_CONFIG.forEach(p => document.getElementById("reg-" + p.id).value = ZODIACS[0]);
-    
-    showView('reg-view');
-    announce("Új személy hozzáadása adatlap megnyitva.");
-}
-
-function editCurrentProfile() {
-    document.getElementById('reg-title').innerText = "Profil módosítása";
-    document.getElementById('container-new-name').classList.add('hidden');
-    document.getElementById('container-edit-name').classList.remove('hidden');
-    document.getElementById('reg-auth-fields').classList.add('hidden');
-    
-    const sel = document.getElementById('reg-name-select');
-    sel.innerHTML = "";
-    for(let id in appData.users) {
-        let opt = document.createElement('option');
-        opt.value = id; opt.text = appData.users[id];
-        sel.appendChild(opt);
-    }
-    
-    const currentActive = document.getElementById('user-select').value;
-    if(currentActive) sel.value = currentActive;
-    
-    appData.currentEditID = sel.value;
-    loadPlanetDataToReg();
-    
-    showView('reg-view');
-    announce("Profil módosítása adatlap megnyitva.");
-}
-
-function loadPlanetDataToReg() {
-    const userId = document.getElementById('reg-name-select').value;
-    appData.currentEditID = userId;
-    const uData = appData.usersData[userId];
-    if(uData) {
-        PLANETS_CONFIG.forEach(p => {
-            if(uData[p.id]) document.getElementById("reg-" + p.id).value = uData[p.id];
-        });
-        announce(`${appData.users[userId]} mentett bolygó adatai betöltve az adatlapra.`);
-    }
-}
-
-async function deleteProfile() {
-    const userId = document.getElementById('user-select').value;
-    if(!userId) return alert("Nincs kiválasztott profil!");
-    const name = appData.users[userId];
-    
-    if(!confirm(`Biztosan törölni szeretnéd a következő profilt: ${name}?`)) return;
-    
-    showView('loading-view');
-    announce("Profil törlése folyamatban...");
-    
-    try {
-        const resp = await fetch(SCRIPT_URL, {
-            method: 'POST', mode: 'cors',
-            body: JSON.stringify({
-                action: 'delete', // A backend doPost 'delete' ágát hívja meg
-                userID: userId,
-                parentID: localStorage.getItem('asztro_parentID'),
-                deviceID: deviceID
-            })
-        });
-        const res = await resp.json();
-        if(res.status === "SUCCESS") {
-            delete appData.users[userId];
-            delete appData.usersData[userId];
-            updateHomeUI();
-            showView('main-view');
-            switchTab('profil');
-            announce("A profil sikeresen törölve lett a rendszerből.");
-        } else {
-            alert("Hiba a törlés során: " + (res.message || "Ismeretlen hiba"));
-            showView('main-view');
-        }
-    } catch(e) {
-        alert("Hálózati hiba a törlés során.");
-        showView('main-view');
-    }
-}
-
-async function submitRegistration() {
-    const isEdit = !!appData.currentEditID;
-    const isParentReg = !isEdit && !document.getElementById('reg-auth-fields').classList.contains('hidden');
-    
-    let name = "";
-    if(isEdit) {
-        const sel = document.getElementById('reg-name-select');
-        name = sel.options[sel.selectedIndex].text;
-    } else {
-        name = document.getElementById('reg-name').value.trim();
-    }
-    
-    if(!name && !isEdit) return alert("Kérlek add meg a nevet!");
-    
-    let email = document.getElementById('reg-email').value.trim();
-    let pass = document.getElementById('reg-pass').value;
-    
-    if(isParentReg && (!email || !pass)) return alert("Minden bejelentkezési mezőt tölts ki!");
-    
-    let planets = {};
-    PLANETS_CONFIG.forEach(p => {
-        planets[p.id] = document.getElementById("reg-" + p.id).value;
-    });
-    
-    showView('loading-view');
-    announce("Adatok mentése folyamatban...");
-    
-    // BACKEND ÖSSZEKÖTÉS FIXÁLÁSA:
-    // Akár új szülő regisztrál, akár meglévőhöz adunk hozzá gyermeket, a backend az 'register' akciót várja.
-    // Profil módosítás esetén pedig az 'update' akció fut le.
-    let action = isEdit ? "update" : "register";
-    
-    try {
-        const resp = await fetch(SCRIPT_URL, {
-            method: 'POST', mode: 'cors',
-            body: JSON.stringify({
-                action: action,
-                userID: appData.currentEditID,
-                parentID: localStorage.getItem('asztro_parentID'),
-                deviceID: deviceID,
-                name: name,
-                email: email,
-                password: pass,
-                planets: planets
-            })
-        });
-        const res = await resp.json();
-        if(res.status === "SUCCESS") {
-            if(isParentReg) {
-                localStorage.setItem('asztro_parentID', res.parentID);
-            }
-            appData.users = res.users;
-            appData.usersData = res.usersData;
-            
-            updateHomeUI();
-            showView('main-view');
-            switchTab('aktuális');
-            announce("Mentés sikeres! Az adatok frissítve lettek.");
-        } else {
-            alert("Mentési hiba: " + (res.message || "Ismeretlen hiba"));
-            showView('reg-view');
-        }
-    } catch(e) {
-        alert("Hálózati hiba a mentés során.");
-        showView('reg-view');
-    }
-}
-
-async function logout() { 
-    const pID = localStorage.getItem('asztro_parentID');
-    announce("Kijelentkezés...");
-    if(pID) {
-        try {
-            // A backend doPost 'logout' ágának meghívása
-            await fetch(SCRIPT_URL, {
-                method: 'POST', mode: 'cors',
-                body: JSON.stringify({ action: 'logout', parentID: pID, deviceID: deviceID })
-            });
-        } catch(e) { console.error("Szerveroldali kijelentkezési hiba:", e); }
-    }
-    localStorage.removeItem('asztro_parentID'); 
-    location.reload(); 
-}
-
-window.onload = async () => {
-    generateRegFields();
-    
-    const now = new Date();
-    const currentMonthStr = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
-    document.getElementById('monthly-date-picker').value = currentMonthStr;
-
-    const pID = localStorage.getItem('asztro_parentID');
-    if (pID) {
-        try {
-            const resp = await fetch(SCRIPT_URL, {
-                method: 'POST', mode: 'cors',
-                body: JSON.stringify({ action: 'checkSession', parentID: pID, deviceID: deviceID })
-            });
-            const res = await resp.json();
-            if(res.status === "SESSION_OK") {
-                appData.users = res.users; 
-                appData.usersData = res.usersData;
-                
-                if(res.minDate) appData.minDate = res.minDate;
-                if(res.maxDate) appData.maxDate = res.maxDate;
-                
-                updateHomeUI(); 
-                showView('main-view');
-            } else {
-                showView('login-view');
-            }
-        } catch(e) { 
-            console.error("Session ellenőrzési hiba:", e);
-            showView('login-view'); 
-        }
-    } else {
-        showView('login-view');
-    }
-};
-</script>
+  <script src="config.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
