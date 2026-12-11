@@ -23,9 +23,10 @@
 // ---------------------------------------------------------------------------
 
 var CONFIG = {
-  // A hatásnaptár adatait tartalmazó táblázat. Felülírható a DATA_SPREADSHEET_ID
-  // szkript-tulajdonsággal. Üresen hagyva az aktív (kötött) táblázatot használja.
-  DEFAULT_DATA_SPREADSHEET_ID: "1D57ZXKFpxMyrYH8jSqXX1zhFFy52h6EJ6x4PI7-e1ns",
+  // A hatásnaptár adatai alapból a szkripthez kötött táblázat (asztroapp_adatok_V6)
+  // adat_forras lapján vannak. Másik táblázathoz add meg a DATA_SPREADSHEET_ID
+  // szkript-tulajdonságot.
+  DEFAULT_DATA_SPREADSHEET_ID: "",
   SHEET_SOURCE: "adat_forras",
   SHEET_USERS: "user_registry",
   SHEET_SESSIONS: "sessions",

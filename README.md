@@ -33,11 +33,11 @@ Asztrológiai hatásnaptár iOS-re, telepíthető webalkalmazásként (PWA). A f
 
 ### Backend (Google Apps Script)
 
-1. Nyisd meg az `asztroapp_adatok_dev` táblát → Bővítmények → Apps Script.
+1. Nyisd meg az `asztroapp_adatok_V6` táblát → Bővítmények → Apps Script.
 2. Másold be a `backend/Code.gs` és `backend/Astro.gs` tartalmát (két külön fájl), a `backend/appsscript.json` tartalmát pedig a projekt manifestjébe (Projektbeállítások → „appsscript.json” megjelenítése).
 3. Futtasd egyszer a `setup()` függvényt. Ez létrehozza a hiányzó oszlopokat és a `sessions` lapot, napi takarító triggert állít be, és feltölti az adat-gyorsítótárat.
 4. Telepítés → Telepítések kezelése → a meglévő webalkalmazás szerkesztése → Új verzió. Így az URL nem változik.
-5. A hatásadatokat a backend alapból az `asztroapp_adatok` (éles) tábla `adat_forras` lapjáról olvassa. Másik táblához add meg a `DATA_SPREADSHEET_ID` szkripttulajdonságot.
+5. A hatásadatokat a backend a saját (`asztroapp_adatok_V6`) táblájának `adat_forras` lapjáról olvassa (2022–2027). Másik táblához add meg a `DATA_SPREADSHEET_ID` szkripttulajdonságot. Az 5.3-as verzió továbbra is az `asztroapp_adatok v5.3.29` táblát használja.
 6. Ha az `adat_forras` lap változik, futtasd a `refreshSourceCache()` függvényt (vagy várj 6 órát).
 
 ### Frontend
